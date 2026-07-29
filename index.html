@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NenechiNotes</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/inter@latest/index.css">
+<style>
+  :root {
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-tertiary: #0f3460;
+    --bg-editor: #121225;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0b8;
+    --accent: #5e17eb;
+    --accent-hover: #7c3aed;
+    --accent-glow: rgba(94,23,235,0.25);
+    --border: #2a2a4a;
+    --menu-bg: #1e1e38;
+    --menu-hover: #2a2a50;
+    --dropdown-bg: #1e1e38;
+    --scrollbar-track: #1a1a2e;
+    --scrollbar-thumb: #3a3a5a;
+    --shadow: rgba(0,0,0,0.4);
+    --toolbar-bg: #1c1c35;
+    --input-bg: #252545;
+    --modal-overlay: rgba(0,0,0,0.6);
+    --status-bg: #16213e;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover { background:#4a4a6a; }
+
+  .menu-bar {
+    display:flex; align-items:center;
+    background: var(--bg-secondary);
+    border-bottom:1px solid var(--border);
+    padding:0 8px; height:38px; flex-shrink:0; z-index:100;
+  }
+
+  .app-logo {
+    display:flex; align-items:center; gap:7px;
+    margin-right:14px; padding:4px 8px;
+  }
+
+  .app-logo img {
+    width:22px; height:22px; border-radius:4px;
+    object-fit: contain;
+  }
+
+  .app-logo span {
+    font-size:13.5px; font-weight:700;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text; letter-spacing:0.3px;
+  }
+
+  .menu-item {
+    position:relative; padding:6px 12px;
+    font-size:12.5px; cursor:pointer;
+    border-radius:4px; color:var(--text-secondary);
+    transition:all .15s; user-select:none;
+  }
+  .menu-item:hover, .menu-item.active {
+    background:var(--menu-hover); color:var(--text-primary);
+  }
+
+  .dropdown {
+    display:none; position:absolute;
+    top:calc(100% + 2px); left:0;
+    background:var(--dropdown-bg);
+    border:1px solid var(--border);
+    border-radius:8px; min-width:230px;
+    padding:4px 0;
+    box-shadow:0 12px 32px var(--shadow);
+    z-index:1000;
+    animation: dropIn .15s ease;
+  }
+  @keyframes dropIn {
+    from { opacity:0; transform:translateY(-4px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .dropdown.show { display:block; }
+
+  .dropdown-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:7px 14px; font-size:12.5px;
+    cursor:pointer; color:var(--text-secondary);
+    transition:all .1s; border-radius:0;
+  }
+  .dropdown-item:hover {
+    background:var(--accent); color:#fff;
+  }
+  .dropdown-item:hover .shortcut { color:rgba(255,255,255,.6); }
+  .dropdown-item .shortcut {
+    font-size:11px; color:var(--text-secondary);
+    opacity:.5; margin-left:20px;
+  }
+  .dropdown-item svg {
+    width:14px; height:14px; fill:currentColor;
+    margin-right:8px; flex-shrink:0;
+  }
+  .dropdown-item .left { display:flex; align-items:center; }
+  .dropdown-divider { height:1px; background:var(--border); margin:4px 8px; }
+  .dropdown-label {
+    padding:6px 14px 2px; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:.8px;
+    color:var(--accent); font-weight:600; opacity:.7;
+  }
+
+  .toolbar {
+    display:flex; align-items:center; gap:4px;
+    padding:5px 10px; background:var(--toolbar-bg);
+    border-bottom:1px solid var(--border);
+    flex-shrink:0; flex-wrap:wrap;
+  }
+  .toolbar-group {
+    display:flex; align-items:center; gap:2px; padding:0 4px;
+  }
+  .toolbar-group + .toolbar-group {
+    border-left:1px solid var(--border);
+    margin-left:4px; padding-left:8px;
+  }
+
+  .tool-btn {
+    display:flex; align-items:center; justify-content:center;
+    width:30px; height:28px; border:none;
+    background:transparent; color:var(--text-secondary);
+    cursor:pointer; border-radius:4px; transition:all .15s;
+  }
+  .tool-btn:hover {
+    background:var(--menu-hover); color:var(--text-primary);
+  }
+  .tool-btn:active { transform:scale(.92); }
+  .tool-btn svg { width:15px; height:15px; fill:currentColor; }
+
+  .tool-select {
+    background:var(--input-bg); color:var(--text-primary);
+    border:1px solid var(--border); border-radius:5px;
+    padding:4px 8px; font-size:12px;
+    font-family:'Inter',sans-serif; cursor:pointer;
+    outline:none; height:28px; transition:all .15s;
+  }
+  .tool-select:hover { border-color:var(--accent); }
+  .tool-select:focus {
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--accent-glow);
+  }
+  .tool-select option { background:var(--dropdown-bg); color:var(--text-primary); }
+
+  .toolbar-spacer { flex:1; }
+
+  .fullscreen-btn {
+    display:flex; align-items:center; gap:5px;
+    padding:5px 12px; background:transparent;
+    border:1px solid var(--border); color:var(--text-secondary);
+    cursor:pointer; border-radius:5px; font-size:11.5px;
+    font-family:'Inter',sans-serif; transition:all .15s;
+  }
+  .fullscreen-btn:hover {
+    background:var(--accent); color:#fff;
+    border-color:var(--accent);
+  }
+  .fullscreen-btn svg { width:14px; height:14px; fill:currentColor; }
+
+  .editor-container { flex:1; display:flex; overflow:hidden; position:relative; }
+
+  #editor {
+    flex:1; background:var(--bg-editor);
+    color:var(--text-primary); border:none;
+    padding:20px 28px; line-height:1.7;
+    resize:none; outline:none;
+    font-family:'Inter',sans-serif;
+    overflow-y:auto; tab-size:4;
+    transition: font-size .2s, font-family .2s;
+  }
+  #editor::placeholder { color:var(--text-secondary); opacity:.35; }
+
+  .status-bar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:4px 14px; background:var(--status-bg);
+    border-top:1px solid var(--border);
+    font-size:11px; color:var(--text-secondary);
+    flex-shrink:0; height:26px;
+  }
+  .status-bar .left, .status-bar .right {
+    display:flex; align-items:center; gap:16px;
+  }
+  .status-modified { color:var(--accent) !important; font-weight:600; }
+
+  .find-bar {
+    display:none; align-items:center; gap:8px;
+    padding:8px 14px; background:var(--toolbar-bg);
+    border-bottom:1px solid var(--border);
+    flex-shrink:0; animation:slideDown .2s ease;
+  }
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-8px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .find-bar.show { display:flex; }
+  .find-bar input[type="text"] {
+    background:var(--input-bg); border:1px solid var(--border);
+    border-radius:5px; padding:5px 10px;
+    color:var(--text-primary); font-size:12.5px;
+    font-family:'Inter',sans-serif; outline:none;
+    width:180px; transition:border-color .2s;
+  }
+  .find-bar input[type="text"]:focus {
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--accent-glow);
+  }
+  .find-bar label {
+    font-size:12px; color:var(--text-secondary);
+    display:flex; align-items:center; gap:4px; cursor:pointer;
+  }
+  .find-bar input[type="checkbox"] { accent-color:var(--accent); width:14px; height:14px; }
+  .find-btn {
+    padding:5px 12px; background:var(--input-bg);
+    border:1px solid var(--border); color:var(--text-secondary);
+    border-radius:5px; font-size:12px;
+    font-family:'Inter',sans-serif; cursor:pointer;
+    transition:all .15s;
+  }
+  .find-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .find-close {
+    background:none; border:none; color:var(--text-secondary);
+    cursor:pointer; font-size:16px; padding:2px 6px;
+    border-radius:4px; transition:all .15s;
+  }
+  .find-close:hover { background:var(--menu-hover); color:var(--text-primary); }
+  .find-count { font-size:11px; color:var(--text-secondary); min-width:60px; }
+
+  .modal-overlay {
+    display:none; position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    background:var(--modal-overlay);
+    z-index:2000; align-items:center; justify-content:center;
+  }
+  .modal-overlay.show { display:flex; }
+  .modal {
+    background:var(--bg-secondary);
+    border:1px solid var(--border);
+    border-radius:12px; padding:24px;
+    min-width:400px; max-width:520px;
+    box-shadow:0 20px 60px var(--shadow);
+    animation:modalIn .25s ease;
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform:scale(.95) translateY(-10px); }
+    to { opacity:1; transform:scale(1) translateY(0); }
+  }
+  .modal h3 {
+    font-size:16px; margin-bottom:16px;
+    color:var(--text-primary);
+    display:flex; align-items:center; gap:8px;
+  }
+  .modal h3 svg { width:18px; height:18px; fill:var(--accent); }
+  .modal-actions {
+    display:flex; justify-content:flex-end; gap:8px; margin-top:16px;
+  }
+  .btn {
+    padding:7px 18px; border-radius:6px;
+    font-size:12.5px; font-family:'Inter',sans-serif;
+    cursor:pointer; border:1px solid var(--border);
+    transition:all .15s;
+  }
+  .btn-default { background:var(--input-bg); color:var(--text-secondary); }
+  .btn-default:hover { background:var(--menu-hover); color:var(--text-primary); }
+  .btn-primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn-primary:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+
+  .char-grid {
+    display:grid; grid-template-columns:repeat(12,1fr);
+    gap:3px; max-height:220px; overflow-y:auto;
+    padding:8px; background:var(--input-bg);
+    border-radius:8px; border:1px solid var(--border);
+  }
+  .char-btn {
+    display:flex; align-items:center; justify-content:center;
+    width:100%; aspect-ratio:1;
+    background:transparent; border:1px solid transparent;
+    color:var(--text-primary); cursor:pointer;
+    border-radius:4px; font-size:15px; transition:all .1s;
+  }
+  .char-btn:hover {
+    background:var(--accent); color:#fff;
+    border-color:var(--accent); transform:scale(1.15);
+  }
+
+  .format-list {
+    display:flex; flex-direction:column; gap:4px;
+    max-height:280px; overflow-y:auto;
+  }
+  .format-item {
+    padding:8px 12px; background:var(--input-bg);
+    border:1px solid var(--border); border-radius:6px;
+    cursor:pointer; transition:all .15s;
+    font-size:13px; color:var(--text-secondary);
+  }
+  .format-item:hover {
+    border-color:var(--accent); color:var(--text-primary);
+    background:var(--menu-hover);
+  }
+  .format-item .preview { font-size:11px; opacity:.55; margin-top:2px; }
+
+  .toast-container {
+    position:fixed; bottom:40px; right:20px;
+    z-index:3000; display:flex;
+    flex-direction:column; gap:8px;
+  }
+  .toast {
+    background:var(--bg-secondary);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent);
+    padding:10px 16px; border-radius:8px;
+    font-size:12.5px; color:var(--text-primary);
+    box-shadow:0 4px 20px var(--shadow);
+    animation:toastIn .3s ease, toastOut .3s ease 2.5s forwards;
+    display:flex; align-items:center; gap:8px;
+  }
+  .toast svg { width:14px; height:14px; fill:var(--accent); flex-shrink:0; }
+  @keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes toastOut { from{opacity:1} to{opacity:0;transform:translateX(20px)} }
+
+  body.fullscreen .menu-bar,
+  body.fullscreen .toolbar,
+  body.fullscreen .status-bar,
+  body.fullscreen .find-bar { display:none !important; }
+  body.fullscreen #editor { padding:40px 60px; font-size:16px !important; }
+  .exit-fs-hint {
+    display:none; position:fixed;
+    top:12px; right:12px;
+    background:var(--bg-secondary); border:1px solid var(--border);
+    padding:6px 14px; border-radius:20px;
+    font-size:11px; color:var(--text-secondary);
+    z-index:500;
+  }
+  body.fullscreen .exit-fs-hint { display:block; animation:fadeIn .5s ease .5s both; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:.8} }
+
+  /* Auto-save indicator */
+  .autosave-badge {
+    display:inline-flex; align-items:center; gap:4px;
+    padding:2px 8px; border-radius:10px;
+    font-size:10px; font-weight:600;
+    background:rgba(94,23,235,0.15);
+    color:var(--accent);
+    border:1px solid rgba(94,23,235,0.3);
+    transition: all 0.3s;
+  }
+  .autosave-badge .dot {
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; }
+    50% { opacity:.3; }
+  }
+  .autosave-badge.saving {
+    background:rgba(94,23,235,0.25);
+  }
+  .autosave-badge.saved {
+    background:rgba(34,197,94,0.12);
+    color:#22c55e;
+    border-color:rgba(34,197,94,0.3);
+  }
+  .autosave-badge.saved .dot {
+    background:#22c55e;
+    animation:none;
+  }
+
+  @media print {
+    body { background:#fff; }
+    .menu-bar,.toolbar,.status-bar,.find-bar,.exit-fs-hint,.toast-container { display:none !important; }
+    #editor { background:#fff !important; color:#000 !important; padding:0 !important; font-size:12pt !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="menu-bar">
+  <div class="app-logo">
+    <img src="https://github.com/DaniWo99/nenechi/blob/main/assets/logo.png?raw=true" alt="logo">
+    <span>NenechiNotes</span>
+  </div>
+
+  <div class="menu-item" data-menu="file">File
+    <div class="dropdown" id="menu-file">
+      <div class="dropdown-item" data-action="new"><span class="left"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM6 20V4h5v7h7v9H6z"/></svg>New</span><span class="shortcut">Ctrl+N</span></div>
+      <div class="dropdown-item" data-action="open"><span class="left"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>Open</span><span class="shortcut">Ctrl+O</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" data-action="save"><span class="left"><svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>Save</span><span class="shortcut">Ctrl+S</span></div>
+      <div class="dropdown-item" data-action="download"><span class="left"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Download As...</span><span class="shortcut">Ctrl+Shift+S</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" data-action="print"><span class="left"><svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>Print</span><span class="shortcut">Ctrl+P</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" data-action="clearstorage"><span class="left"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Clear Saved Data</span></div>
+    </div>
+  </div>
+
+  <div class="menu-item" data-menu="edit">Edit
+    <div class="dropdown" id="menu-edit">
+      <div class="dropdown-item" data-action="undo"><span class="left"><svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>Undo</span><span class="shortcut">Ctrl+Z</span></div>
+      <div class="dropdown-item" data-action="redo"><span class="left"><svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>Redo</span><span class="shortcut">Ctrl+Y</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" data-action="cut"><span class="left"><svg viewBox="0 0 24 24"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3h-2z"/></svg>Cut</span><span class="shortcut">Ctrl+X</span></div>
+      <div class="dropdown-item" data-action="copy"><span class="left"><svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>Copy</span><span class="shortcut">Ctrl+C</span></div>
+      <div class="dropdown-item" data-action="paste"><span class="left"><svg viewBox="0 0 24 24"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg>Paste</span><span class="shortcut">Ctrl+V</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" data-action="find"><span class="left"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Find & Replace</span><span class="shortcut">Ctrl+H</span></div>
+    </div>
+  </div>
+
+  <div class="menu-item" data-menu="format">Format
+    <div class="dropdown" id="menu-format">
+      <div class="dropdown-label">Font Family</div>
+      <div class="dropdown-item" data-action="font" data-val="Inter"><span class="left" style="font-family:Inter">Inter</span></div>
+      <div class="dropdown-item" data-action="font" data-val="Courier New"><span class="left" style="font-family:'Courier New'">Courier New</span></div>
+      <div class="dropdown-item" data-action="font" data-val="Georgia"><span class="left" style="font-family:Georgia">Georgia</span></div>
+      <div class="dropdown-item" data-action="font" data-val="Times New Roman"><span class="left" style="font-family:'Times New Roman'">Times New Roman</span></div>
+      <div class="dropdown-item" data-action="font" data-val="Arial"><span class="left" style="font-family:Arial">Arial</span></div>
+      <div class="dropdown-item" data-action="font" data-val="Verdana"><span class="left" style="font-family:Verdana">Verdana</span></div>
+      <div class="dropdown-item" data-action="font" data-val="Consolas"><span class="left" style="font-family:Consolas">Consolas</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-label">Font Size</div>
+      <div class="dropdown-item" data-action="fontsize" data-val="8pt"><span class="left">8 points</span><span class="shortcut">8pt</span></div>
+      <div class="dropdown-item" data-action="fontsize" data-val="10pt"><span class="left">10 points</span><span class="shortcut">10pt</span></div>
+      <div class="dropdown-item" data-action="fontsize" data-val="12pt"><span class="left">12 points</span><span class="shortcut">12pt</span></div>
+      <div class="dropdown-item" data-action="fontsize" data-val="14pt"><span class="left">14 points</span><span class="shortcut">14pt</span></div>
+      <div class="dropdown-item" data-action="fontsize" data-val="18pt"><span class="left">18 points</span><span class="shortcut">18pt</span></div>
+      <div class="dropdown-item" data-action="fontsize" data-val="24pt"><span class="left">24 points</span><span class="shortcut">24pt</span></div>
+      <div class="dropdown-item" data-action="fontsize" data-val="36pt"><span class="left">36 points</span><span class="shortcut">36pt</span></div>
+    </div>
+  </div>
+
+  <div class="menu-item" data-menu="insert">Insert
+    <div class="dropdown" id="menu-insert">
+      <div class="dropdown-item" data-action="datetime"><span class="left"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>Date / Time</span></div>
+      <div class="dropdown-item" data-action="specialchars"><span class="left"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>Special Characters</span></div>
+      <div class="dropdown-item" data-action="nbsp"><span class="left"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Non-breaking Space</span><span class="shortcut">Ctrl+Shift+Space</span></div>
+    </div>
+  </div>
+
+  <div class="menu-item" data-menu="view">View
+    <div class="dropdown" id="menu-view">
+      <div class="dropdown-item" data-action="fullscreen"><span class="left"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>Full Screen</span><span class="shortcut">F11</span></div>
+      <div class="dropdown-item" data-action="wordwrap"><span class="left"><svg viewBox="0 0 24 24"><path d="M4 19h6v-2H4v2zm10-9h7v-2h-7v2zm0 4h7v-2h-7v2zm0-8h7V4h-7v2zM4 13h6v-2H4v2zm0 4h6v-2H4v2zM4 5h6V3H4v2z"/></svg>Word Wrap</span><span class="shortcut" id="wrapStatus">On</span></div>
+    </div>
+  </div>
+
+  <div style="flex:1"></div>
+
+  <div class="autosave-badge" id="autosaveBadge" title="Auto-saved to browser">
+    <span class="dot"></span>
+    <span id="autosaveText">Auto-saved</span>
+  </div>
+
+  <div class="menu-item" id="themeToggleBtn" title="Toggle theme" style="margin-left:8px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" id="themeIcon">
+      <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/>
+    </svg>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-group">
+    <button class="tool-btn" data-action="new" title="New (Ctrl+N)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM6 20V4h5v7h7v9H6z"/></svg></button>
+    <button class="tool-btn" data-action="open" title="Open (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg></button>
+    <button class="tool-btn" data-action="save" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg></button>
+    <button class="tool-btn" data-action="print" title="Print (Ctrl+P)"><svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg></button>
+  </div>
+  <div class="toolbar-group">
+    <button class="tool-btn" data-action="undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg></button>
+    <button class="tool-btn" data-action="redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg></button>
+  </div>
+  <div class="toolbar-group">
+    <button class="tool-btn" data-action="cut" title="Cut (Ctrl+X)"><svg viewBox="0 0 24 24"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3h-2z"/></svg></button>
+    <button class="tool-btn" data-action="copy" title="Copy (Ctrl+C)"><svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
+    <button class="tool-btn" data-action="paste" title="Paste (Ctrl+V)"><svg viewBox="0 0 24 24"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg></button>
+  </div>
+  <div class="toolbar-group">
+    <button class="tool-btn" data-action="find" title="Find & Replace (Ctrl+H)"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+  </div>
+  <div class="toolbar-group">
+    <select class="tool-select" id="fontFamilySelect" title="Font Family">
+      <option value="Inter">Inter</option>
+      <option value="Courier New">Courier New</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Times New Roman">Times New Roman</option>
+      <option value="Arial">Arial</option>
+      <option value="Verdana">Verdana</option>
+      <option value="Consolas">Consolas</option>
+    </select>
+    <select class="tool-select" id="fontSizeSelect" title="Font Size">
+      <option value="8pt">8pt</option>
+      <option value="10pt">10pt</option>
+      <option value="12pt" selected>12pt</option>
+      <option value="14pt">14pt</option>
+      <option value="18pt">18pt</option>
+      <option value="24pt">24pt</option>
+      <option value="36pt">36pt</option>
+    </select>
+  </div>
+  <div class="toolbar-spacer"></div>
+  <button class="fullscreen-btn" data-action="fullscreen" title="Full Screen (F11)">
+    <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+    Full Screen
+  </button>
+</div>
+
+<div class="find-bar" id="findBar">
+  <span style="font-size:12px;color:var(--text-secondary)">Find:</span>
+  <input type="text" id="findInput" placeholder="Search text...">
+  <span class="find-count" id="findCount"></span>
+  <button class="find-btn" id="findNextBtn">Find</button>
+  <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">Replace:</span>
+  <input type="text" id="replaceInput" placeholder="Replace with...">
+  <button class="find-btn" id="replaceBtn">Replace</button>
+  <button class="find-btn" id="replaceAllBtn">Replace All</button>
+  <label><input type="checkbox" id="caseSensitive"> Case</label>
+  <button class="find-close" id="findCloseBtn">✕</button>
+</div>
+
+<div class="editor-container">
+  <textarea id="editor" placeholder="Start typing..." spellcheck="false"></textarea>
+</div>
+
+<div class="status-bar">
+  <div class="left">
+    <span id="statusLines">Ln 1</span>
+    <span id="statusCol">Col 1</span>
+    <span id="statusChars">0 characters</span>
+    <span id="statusWords">0 words</span>
+  </div>
+  <div class="right">
+    <span id="statusFont">Inter</span>
+    <span id="statusSize">12pt</span>
+    <span id="statusModified">Saved</span>
+  </div>
+</div>
+
+<div class="exit-fs-hint">Press F11 or Esc to exit full screen</div>
+
+<div class="modal-overlay" id="dateTimeModal">
+  <div class="modal">
+    <h3><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>Insert Date / Time</h3>
+    <div class="format-list" id="formatList"></div>
+    <div class="modal-actions"><button class="btn btn-default" id="dtCancelBtn">Cancel</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="specialCharsModal">
+  <div class="modal">
+    <h3><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>Insert Special Character</h3>
+    <div class="char-grid" id="charGrid"></div>
+    <div class="modal-actions"><button class="btn btn-default" id="scCloseBtn">Close</button></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<input type="file" id="fileInput" accept=".txt,.md,.html,.css,.js,.json,.xml,.csv,.log" style="display:none">
+
+<script>
+const editor = document.getElementById('editor');
+const fileInput = document.getElementById('fileInput');
+let currentFileName = 'untitled.txt';
+let isModified = false;
+let wordWrap = true;
+let isDark = true;
+
+// ══════════════════════════════════════
+//  LOCAL STORAGE — PERSISTENCE ENGINE
+// ══════════════════════════════════════
+const STORAGE_KEYS = {
+  content:    'nenechi_content',
+  font:       'nenechi_font',
+  fontSize:   'nenechi_fontSize',
+  wordWrap:   'nenechi_wordWrap',
+  theme:      'nenechi_theme',
+  cursorPos:  'nenechi_cursorPos',
+  lastSaved:  'nenechi_lastSaved'
+};
+
+let saveTimer = null;
+
+function autoSave() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.content, editor.value);
+    localStorage.setItem(STORAGE_KEYS.font, document.getElementById('fontFamilySelect').value);
+    localStorage.setItem(STORAGE_KEYS.fontSize, document.getElementById('fontSizeSelect').value);
+    localStorage.setItem(STORAGE_KEYS.wordWrap, wordWrap ? '1' : '0');
+    localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+    localStorage.setItem(STORAGE_KEYS.cursorPos, String(editor.selectionStart));
+    localStorage.setItem(STORAGE_KEYS.lastSaved, new Date().toISOString());
+    showAutosaveStatus('saved');
+  } catch(e) {
+    console.warn('localStorage save failed:', e);
+  }
+}
+
+function debouncedAutoSave() {
+  showAutosaveStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(autoSave, 400);
+}
+
+function showAutosaveStatus(state) {
+  const badge = document.getElementById('autosaveBadge');
+  const text = document.getElementById('autosaveText');
+  badge.classList.remove('saving', 'saved');
+  if (state === 'saving') {
+    text.textContent = 'Saving...';
+  } else if (state === 'saved') {
+    badge.classList.add('saved');
+    text.textContent = 'Auto-saved';
+  }
+}
+
+function loadFromStorage() {
+  try {
+    const content = localStorage.getItem(STORAGE_KEYS.content);
+    const font = localStorage.getItem(STORAGE_KEYS.font);
+    const fontSize = localStorage.getItem(STORAGE_KEYS.fontSize);
+    const wrap = localStorage.getItem(STORAGE_KEYS.wordWrap);
+    const theme = localStorage.getItem(STORAGE_KEYS.theme);
+    const cursorPos = localStorage.getItem(STORAGE_KEYS.cursorPos);
+
+    if (content !== null) {
+      editor.value = content;
+    }
+    if (font) {
+      setFont(font, true);
+    }
+    if (fontSize) {
+      setFontSize(fontSize, true);
+    }
+    if (wrap !== null) {
+      wordWrap = wrap === '1';
+      editor.style.whiteSpace = wordWrap ? 'pre-wrap' : 'pre';
+      editor.style.overflowX = wordWrap ? 'hidden' : 'auto';
+      document.getElementById('wrapStatus').textContent = wordWrap ? 'On' : 'Off';
+    }
+    if (theme === 'light' && isDark) {
+      document.getElementById('themeToggleBtn').click();
+    }
+    if (cursorPos !== null) {
+      const pos = parseInt(cursorPos, 10);
+      if (!isNaN(pos) && pos <= editor.value.length) {
+        setTimeout(function() {
+          editor.setSelectionRange(pos, pos);
+        }, 50);
+      }
+    }
+
+    isModified = false;
+    updateStatus();
+  } catch(e) {
+    console.warn('localStorage load failed:', e);
+  }
+}
+
+function clearAllStorage() {
+  if (!confirm('This will erase all saved data. Are you sure?')) return;
+  Object.values(STORAGE_KEYS).forEach(function(key) {
+    localStorage.removeItem(key);
+  });
+  editor.value = '';
+  isModified = false;
+  updateStatus();
+  showToast('All saved data cleared');
+}
+
+// Save before leaving the page
+window.addEventListener('beforeunload', function() {
+  autoSave();
+});
+
+// Also save on visibility change (mobile tab switch, etc.)
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) autoSave();
+});
+
+// ══════════════════════════════════════
+//  CENTRAL ACTION DISPATCHER
+// ══════════════════════════════════════
+function dispatch(action, val) {
+  closeAllMenus();
+  switch(action) {
+    case 'new':          newDocument(); break;
+    case 'open':         openDocument(); break;
+    case 'save':         saveDocument(); break;
+    case 'download':     downloadDocument(); break;
+    case 'print':        printDocument(); break;
+    case 'undo':         doUndo(); break;
+    case 'redo':         doRedo(); break;
+    case 'cut':          doCut(); break;
+    case 'copy':         doCopy(); break;
+    case 'paste':        doPaste(); break;
+    case 'find':         toggleFindBar(); break;
+    case 'font':         setFont(val); break;
+    case 'fontsize':     setFontSize(val); break;
+    case 'datetime':     showDateTimeModal(); break;
+    case 'specialchars': showSpecialCharsModal(); break;
+    case 'nbsp':         insertNonBreakingSpace(); break;
+    case 'fullscreen':   toggleFullscreen(); break;
+    case 'wordwrap':     toggleWordWrap(); break;
+    case 'clearstorage': clearAllStorage(); break;
+  }
+}
+
+// ══════════════════════════════════════
+//  EVENT DELEGATION
+// ══════════════════════════════════════
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.menu-item')) closeAllMenus();
+
+  const di = e.target.closest('.dropdown-item[data-action]');
+  if (di) { e.stopPropagation(); dispatch(di.dataset.action, di.dataset.val); return; }
+
+  const tb = e.target.closest('.tool-btn[data-action]');
+  if (tb) { dispatch(tb.dataset.action); return; }
+
+  const fb = e.target.closest('.fullscreen-btn[data-action]');
+  if (fb) { dispatch(fb.dataset.action); return; }
+});
+
+// ══════════════════════════════════════
+//  MENU SYSTEM
+// ══════════════════════════════════════
+let activeMenu = null;
+
+document.querySelectorAll('.menu-item[data-menu]').forEach(function(item) {
+  item.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const dd = document.getElementById('menu-' + this.dataset.menu);
+    if (activeMenu === dd) { closeAllMenus(); }
+    else {
+      closeAllMenus();
+      dd.classList.add('show');
+      this.classList.add('active');
+      activeMenu = dd;
+    }
+  });
+  item.addEventListener('mouseenter', function() {
+    if (activeMenu && activeMenu !== document.getElementById('menu-' + this.dataset.menu)) {
+      closeAllMenus();
+      const dd = document.getElementById('menu-' + this.dataset.menu);
+      dd.classList.add('show');
+      this.classList.add('active');
+      activeMenu = dd;
+    }
+  });
+});
+
+function closeAllMenus() {
+  document.querySelectorAll('.dropdown').forEach(function(d) { d.classList.remove('show'); });
+  document.querySelectorAll('.menu-item').forEach(function(m) { m.classList.remove('active'); });
+  activeMenu = null;
+}
+
+// ══════════════════════════════════════
+//  FILE OPERATIONS
+// ══════════════════════════════════════
+function newDocument() {
+  if (isModified && editor.value.trim() !== '') {
+    if (!confirm('Unsaved changes. Create new document?')) return;
+  }
+  editor.value = '';
+  currentFileName = 'untitled.txt';
+  isModified = false;
+  autoSave();
+  updateStatus();
+  showToast('New document created');
+  editor.focus();
+}
+
+function openDocument() { fileInput.click(); }
+
+fileInput.addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    editor.value = ev.target.result;
+    currentFileName = file.name;
+    isModified = false;
+    autoSave();
+    updateStatus();
+    showToast('Opened: ' + file.name);
+    editor.focus();
+  };
+  reader.readAsText(file);
+  fileInput.value = '';
+});
+
+function saveDocument() {
+  downloadFile(currentFileName, editor.value);
+  isModified = false;
+  autoSave();
+  updateStatus();
+  showToast('Document saved');
+}
+
+function downloadDocument() {
+  const name = prompt('Save as:', currentFileName);
+  if (!name) return;
+  currentFileName = name;
+  downloadFile(name, editor.value);
+  isModified = false;
+  autoSave();
+  updateStatus();
+  showToast('Downloaded: ' + name);
+}
+
+function downloadFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function printDocument() { window.print(); }
+
+// ══════════════════════════════════════
+//  EDIT OPERATIONS
+// ══════════════════════════════════════
+function doUndo() { document.execCommand('undo'); editor.focus(); }
+function doRedo() { document.execCommand('redo'); editor.focus(); }
+function doCut()  { document.execCommand('cut'); editor.focus(); }
+function doCopy() { document.execCommand('copy'); editor.focus(); }
+
+async function doPaste() {
+  try {
+    const text = await navigator.clipboard.readText();
+    insertAtCursor(text);
+  } catch(err) { showToast('Use Ctrl+V to paste'); }
+  editor.focus();
+}
+
+function insertAtCursor(text) {
+  const s = editor.selectionStart;
+  const e = editor.selectionEnd;
+  const before = editor.value.substring(0, s);
+  const after = editor.value.substring(e);
+  editor.value = before + text + after;
+  editor.selectionStart = editor.selectionEnd = s + text.length;
+  editor.dispatchEvent(new Event('input'));
+  editor.focus();
+}
+
+// ══════════════════════════════════════
+//  FONT & SIZE
+// ══════════════════════════════════════
+function setFont(font, silent) {
+  editor.style.fontFamily = "'" + font + "', sans-serif";
+  document.getElementById('fontFamilySelect').value = font;
+  document.getElementById('statusFont').textContent = font;
+  if (!silent) { showToast('Font: ' + font); debouncedAutoSave(); }
+  editor.focus();
+}
+
+function setFontSize(size, silent) {
+  editor.style.fontSize = size;
+  document.getElementById('fontSizeSelect').value = size;
+  document.getElementById('statusSize').textContent = size;
+  if (!silent) { showToast('Size: ' + size); debouncedAutoSave(); }
+  editor.focus();
+}
+
+document.getElementById('fontFamilySelect').addEventListener('change', function() {
+  setFont(this.value);
+});
+
+document.getElementById('fontSizeSelect').addEventListener('change', function() {
+  setFontSize(this.value);
+});
+
+// ══════════════════════════════════════
+//  FIND & REPLACE
+// ══════════════════════════════════════
+function toggleFindBar() {
+  const bar = document.getElementById('findBar');
+  bar.classList.toggle('show');
+  if (bar.classList.contains('show')) {
+    document.getElementById('findInput').focus();
+    const sel = editor.value.substring(editor.selectionStart, editor.selectionEnd);
+    if (sel) document.getElementById('findInput').value = sel;
+  }
+}
+
+document.getElementById('findNextBtn').addEventListener('click', doFind);
+document.getElementById('findInput').addEventListener('input', doFind);
+document.getElementById('replaceBtn').addEventListener('click', doReplace);
+document.getElementById('replaceAllBtn').addEventListener('click', doReplaceAll);
+document.getElementById('findCloseBtn').addEventListener('click', function() {
+  document.getElementById('findBar').classList.remove('show');
+});
+
+function doFind() {
+  const query = document.getElementById('findInput').value;
+  const cs = document.getElementById('caseSensitive').checked;
+  const countEl = document.getElementById('findCount');
+  if (!query) { countEl.textContent = ''; return; }
+  const text = editor.value;
+  const flags = cs ? 'g' : 'gi';
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(escaped, flags);
+  const matches = text.match(regex);
+  const count = matches ? matches.length : 0;
+  countEl.textContent = count + ' found';
+  if (count > 0) {
+    const searchIn = cs ? text : text.toLowerCase();
+    const searchQ = cs ? query : query.toLowerCase();
+    let idx = searchIn.indexOf(searchQ, editor.selectionEnd);
+    if (idx === -1) idx = searchIn.indexOf(searchQ);
+    if (idx !== -1) {
+      editor.focus();
+      editor.setSelectionRange(idx, idx + query.length);
+    }
+  }
+}
+
+function doReplace() {
+  const query = document.getElementById('findInput').value;
+  const replacement = document.getElementById('replaceInput').value;
+  const cs = document.getElementById('caseSensitive').checked;
+  if (!query) return;
+  const s = editor.selectionStart;
+  const e = editor.selectionEnd;
+  const selected = editor.value.substring(s, e);
+  const match = cs ? selected === query : selected.toLowerCase() === query.toLowerCase();
+  if (match) {
+    const before = editor.value.substring(0, s);
+    const after = editor.value.substring(e);
+    editor.value = before + replacement + after;
+    editor.selectionStart = editor.selectionEnd = s + replacement.length;
+    editor.dispatchEvent(new Event('input'));
+  }
+  doFind();
+}
+
+function doReplaceAll() {
+  const query = document.getElementById('findInput').value;
+  const replacement = document.getElementById('replaceInput').value;
+  const cs = document.getElementById('caseSensitive').checked;
+  if (!query) return;
+  const flags = cs ? 'g' : 'gi';
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(escaped, flags);
+  const count = (editor.value.match(regex) || []).length;
+  editor.value = editor.value.replace(regex, replacement);
+  editor.dispatchEvent(new Event('input'));
+  showToast('Replaced ' + count + ' occurrence(s)');
+}
+
+// ══════════════════════════════════════
+//  INSERT DATE/TIME
+// ══════════════════════════════════════
+function showDateTimeModal() {
+  const now = new Date();
+  const formats = [
+    { label:'Short Date', value: now.toLocaleDateString() },
+    { label:'Long Date', value: now.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}) },
+    { label:'ISO Date', value: now.toISOString().split('T')[0] },
+    { label:'US Format (MM/DD/YYYY)', value: String(now.getMonth()+1).padStart(2,'0')+'/'+String(now.getDate()).padStart(2,'0')+'/'+now.getFullYear() },
+    { label:'EU Format (DD/MM/YYYY)', value: String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0')+'/'+now.getFullYear() },
+    { label:'Short Time (12h)', value: now.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}) },
+    { label:'Long Time (12h)', value: now.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'}) },
+    { label:'24h Time', value: String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0') },
+    { label:'24h with Seconds', value: String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0') },
+    { label:'Date & Time', value: now.toLocaleString() },
+    { label:'ISO 8601', value: now.toISOString() },
+    { label:'Unix Timestamp', value: String(Math.floor(now.getTime()/1000)) },
+    { label:'Day Name', value: now.toLocaleDateString(undefined,{weekday:'long'}) },
+    { label:'Month Name', value: now.toLocaleDateString(undefined,{month:'long'}) },
+    { label:'Month & Year', value: now.toLocaleDateString(undefined,{month:'long',year:'numeric'}) },
+  ];
+  const list = document.getElementById('formatList');
+  list.innerHTML = '';
+  formats.forEach(function(f) {
+    const div = document.createElement('div');
+    div.className = 'format-item';
+    div.innerHTML = '<div>'+f.label+'</div><div class="preview">'+f.value+'</div>';
+    div.addEventListener('click', function() {
+      insertAtCursor(f.value);
+      closeModal('dateTimeModal');
+      showToast('Inserted: '+f.label);
+    });
+    list.appendChild(div);
+  });
+  document.getElementById('dateTimeModal').classList.add('show');
+}
+
+document.getElementById('dtCancelBtn').addEventListener('click', function() {
+  closeModal('dateTimeModal');
+});
+
+// ══════════════════════════════════════
+//  SPECIAL CHARACTERS
+// ══════════════════════════════════════
+function showSpecialCharsModal() {
+  const chars = [
+    '©','®','™','°','±','×','÷','≠','≈','≤','≥','∞',
+    '½','⅓','¼','⅔','¾','⅛','⅜','⅝','⅞',
+    'µ','¶','§','†','‡','•','…','‰','′','″',
+    '€','£','¥','¢','¤','₹','₽','₩','₿',
+    '←','→','↑','↓','↔','⇐','⇒','⇑','⇓',
+    '♠','♣','♥','♦','★','☆','✓','✗','✦','❝','❞',
+    'α','β','γ','δ','ε','ζ','η','θ','λ','μ','π','σ','φ','ω',
+    'Δ','Σ','Ω','Φ','Ψ','Λ','Π',
+    'À','Á','Â','Ã','Ä','Å','È','É','Ê','Ë','Ì','Í','Î','Ï',
+    'Ò','Ó','Ô','Õ','Ö','Ù','Ú','Û','Ü','Ý',
+    'à','á','â','ã','ä','å','è','é','ê','ë','ì','í','î','ï',
+    'ò','ó','ô','õ','ö','ù','ú','û','ü','ý','ÿ',
+    'Ñ','ñ','Ç','ç','ß','Æ','æ','Œ','œ','Ø','ø',
+    '„','‚','«','»','‹','›','\u201C','\u201D','\u2018','\u2019','–','—',
+    '⌘','⌥','⌃','⇧','⎋','⏎',
+    '○','●','□','■','△','▲','◇','◆','▷','▶','♩','♪','♫'
+  ];
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+  chars.forEach(function(ch) {
+    const btn = document.createElement('button');
+    btn.className = 'char-btn';
+    btn.textContent = ch;
+    btn.title = 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+    btn.addEventListener('click', function() {
+      insertAtCursor(ch);
+      showToast('Inserted: ' + ch);
+    });
+    grid.appendChild(btn);
+  });
+  document.getElementById('specialCharsModal').classList.add('show');
+}
+
+document.getElementById('scCloseBtn').addEventListener('click', function() {
+  closeModal('specialCharsModal');
+});
+
+function insertNonBreakingSpace() {
+  insertAtCursor('\u00A0');
+  showToast('Inserted non-breaking space');
+}
+
+// ══════════════════════════════════════
+//  FULLSCREEN & WORDWRAP
+// ══════════════════════════════════════
+function toggleFullscreen() { document.body.classList.toggle('fullscreen'); }
+
+function toggleWordWrap() {
+  wordWrap = !wordWrap;
+  editor.style.whiteSpace = wordWrap ? 'pre-wrap' : 'pre';
+  editor.style.overflowX = wordWrap ? 'hidden' : 'auto';
+  document.getElementById('wrapStatus').textContent = wordWrap ? 'On' : 'Off';
+  showToast('Word wrap: ' + (wordWrap ? 'On' : 'Off'));
+  debouncedAutoSave();
+}
+
+// ══════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) overlay.classList.remove('show');
+  });
+});
+
+// ══════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════
+function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' + message;
+  container.appendChild(toast);
+  setTimeout(function() { toast.remove(); }, 3000);
+}
+
+// ══════════════════════════════════════
+//  STATUS BAR
+// ══════════════════════════════════════
+function updateStatus() {
+  const val = editor.value;
+  const pos = editor.selectionStart;
+  const lines = val.substring(0, pos).split('\n');
+  document.getElementById('statusLines').textContent = 'Ln ' + lines.length;
+  document.getElementById('statusCol').textContent = 'Col ' + (lines[lines.length-1].length + 1);
+  document.getElementById('statusChars').textContent = val.length + ' characters';
+  document.getElementById('statusWords').textContent = (val.trim() === '' ? 0 : val.trim().split(/\s+/).length) + ' words';
+  const modEl = document.getElementById('statusModified');
+  modEl.textContent = isModified ? 'Modified' : 'Saved';
+  if (isModified) modEl.classList.add('status-modified');
+  else modEl.classList.remove('status-modified');
+}
+
+// On every input → mark modified + debounced auto-save
+editor.addEventListener('input', function() {
+  isModified = true;
+  updateStatus();
+  debouncedAutoSave();
+});
+editor.addEventListener('click', updateStatus);
+editor.addEventListener('keyup', updateStatus);
+
+// ══════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ══════════════════════════════════════
+document.addEventListener('keydown', function(e) {
+  if (e.ctrlKey && !e.shiftKey && e.key === 's') { e.preventDefault(); saveDocument(); }
+  if (e.ctrlKey && e.shiftKey && (e.key === 'S' || e.key === 's')) { e.preventDefault(); downloadDocument(); }
+  if (e.ctrlKey && e.key === 'o') { e.preventDefault(); openDocument(); }
+  if (e.ctrlKey && e.key === 'n') { e.preventDefault(); newDocument(); }
+  if (e.ctrlKey && e.key === 'p') { e.preventDefault(); printDocument(); }
+  if (e.ctrlKey && e.key === 'h') { e.preventDefault(); toggleFindBar(); }
+  if (e.ctrlKey && e.key === 'f') { e.preventDefault(); toggleFindBar(); }
+  if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); }
+  if (e.ctrlKey && e.shiftKey && e.key === ' ') { e.preventDefault(); insertNonBreakingSpace(); }
+  if (e.key === 'Escape') {
+    if (document.body.classList.contains('fullscreen')) document.body.classList.remove('fullscreen');
+    document.querySelectorAll('.modal-overlay.show').forEach(function(m) { m.classList.remove('show'); });
+    document.getElementById('findBar').classList.remove('show');
+    closeAllMenus();
+  }
+});
+
+editor.addEventListener('keydown', function(e) {
+  if (e.key === 'Tab') { e.preventDefault(); insertAtCursor('    '); }
+});
+
+// ══════════════════════════════════════
+//  DARK / LIGHT MODE
+// ══════════════════════════════════════
+document.getElementById('themeToggleBtn').addEventListener('click', function() {
+  isDark = !isDark;
+  const r = document.documentElement.style;
+  const icon = document.getElementById('themeIcon');
+  if (isDark) {
+    r.setProperty('--bg-primary','#1a1a2e');
+    r.setProperty('--bg-secondary','#16213e');
+    r.setProperty('--bg-editor','#121225');
+    r.setProperty('--text-primary','#e0e0e0');
+    r.setProperty('--text-secondary','#a0a0b8');
+    r.setProperty('--border','#2a2a4a');
+    r.setProperty('--menu-hover','#2a2a50');
+    r.setProperty('--dropdown-bg','#1e1e38');
+    r.setProperty('--scrollbar-track','#1a1a2e');
+    r.setProperty('--scrollbar-thumb','#3a3a5a');
+    r.setProperty('--toolbar-bg','#1c1c35');
+    r.setProperty('--input-bg','#252545');
+    r.setProperty('--status-bg','#16213e');
+    r.setProperty('--shadow','rgba(0,0,0,0.4)');
+    r.setProperty('--modal-overlay','rgba(0,0,0,0.6)');
+    icon.innerHTML = '<path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/>';
+    showToast('Dark mode');
+  } else {
+    r.setProperty('--bg-primary','#f0f2f5');
+    r.setProperty('--bg-secondary','#ffffff');
+    r.setProperty('--bg-editor','#ffffff');
+    r.setProperty('--text-primary','#1a1a2e');
+    r.setProperty('--text-secondary','#5a5a7a');
+    r.setProperty('--border','#d8dbe0');
+    r.setProperty('--menu-hover','#f0f2f5');
+    r.setProperty('--dropdown-bg','#ffffff');
+    r.setProperty('--scrollbar-track','#f0f2f5');
+    r.setProperty('--scrollbar-thumb','#c0c0c0');
+    r.setProperty('--toolbar-bg','#f8f9fa');
+    r.setProperty('--input-bg','#f0f2f5');
+    r.setProperty('--status-bg','#f8f9fa');
+    r.setProperty('--shadow','rgba(0,0,0,0.1)');
+    r.setProperty('--modal-overlay','rgba(0,0,0,0.3)');
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3" stroke="currentColor" stroke-width="2"/><line x1="12" y1="21" x2="12" y2="23" stroke="currentColor" stroke-width="2"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="currentColor" stroke-width="2"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="currentColor" stroke-width="2"/><line x1="1" y1="12" x2="3" y2="12" stroke="currentColor" stroke-width="2"/><line x1="21" y1="12" x2="23" y2="12" stroke="currentColor" stroke-width="2"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="currentColor" stroke-width="2"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="currentColor" stroke-width="2"/>';
+    showToast('Light mode');
+  }
+  debouncedAutoSave();
+});
+
+// ══════════════════════════════════════
+//  INIT — Load everything from localStorage
+// ══════════════════════════════════════
+loadFromStorage();
+</script>
+</body>
+</html>
